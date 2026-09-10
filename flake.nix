@@ -1,7 +1,7 @@
 # dev flake
 #
-# Development environment: nixvim + LazyVim config, Go toolchain, and
-# bootdev-cli.  Exposed as a home-manager module.
+# Development environment: nixvim + LazyVim config, Go and python toolchains,
+# git, bootdev-cli, and more.  Exposed as a home-manager module.
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -255,7 +255,7 @@
             lua-language-server
             pyright
             typescript-language-server
-            vscode-json-lsp
+            vscode-json-languageserver
             yaml-language-server
             taplo
             marksman
@@ -294,10 +294,13 @@
 
         # gcc for building native modules, tree-sitter CLI, and dev packages
         home.packages = with pkgs; [
-          gcc
-          tree-sitter
-          go
           bootdev-cli
+          gcc
+          gh
+          go
+          python3
+          tree-sitter
+          uv
         ];
       };
     };
