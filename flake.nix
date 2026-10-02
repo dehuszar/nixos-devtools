@@ -20,6 +20,20 @@
       ...
     }:
     {
+      # NixOS module — system-level dev tooling
+      nixosModules.default =
+        {
+          config,
+          lib,
+          pkgs,
+          ...
+        }:
+        {
+          # Docker for dev workflows (also consumed by the Brother scanner flake)
+          virtualisation.docker.enable = true;
+        };
+
+      # Home Manager module — editor, language servers, CLI tools
       homeManagerModules.dev = { pkgs, ... }: {
         imports = [ nixvim.homeModules.nixvim ];
 
@@ -157,6 +171,7 @@
                   opts = {
                     formatters_by_ft = {
                       nix = { "nixfmt" },
+                      hcl = { "hclfmt" },
                     },
                   },
                 },
@@ -277,6 +292,7 @@
             stylua
             black
             prettierd
+            hclfmt
             nixfmt
             rustfmt
             terraform
