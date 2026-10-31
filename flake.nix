@@ -37,6 +37,12 @@
       homeManagerModules.dev = { pkgs, ... }: {
         imports = [ nixvim.homeModules.nixvim ];
 
+        programs.direnv = {
+          enable = true;
+          enableBashIntegration = true;
+          nix-direnv.enable = true;
+        };
+
         programs.nixvim = {
           enable = true;
           defaultEditor = true;
@@ -59,7 +65,13 @@
           plugins.treesitter = {
             enable = true;
             nixvimInjections = true;
+            # templ parser/queries ship with nixpkgs' nvim-treesitter;
+            # register the parser for the templ filetype
+            languageRegister.templ = "templ";
           };
+
+          # *.templ → filetype templ
+          filetype.extension.templ = "templ";
 
           # ── LazyVim + extras via lazy.nvim spec ──
           extraConfigLuaPre = ''
@@ -74,12 +86,13 @@
                 { "mason-org/mason.nvim", enabled = false },
 
                 -- LazyVim extras
+                -- (only extras that actually exist upstream; verify with :LazyExtras)
                 { import = "lazyvim.plugins.extras.coding.mini-surround" },
-                { import = "lazyvim.plugins.extras.editor.neo-tree" },
                 { import = "lazyvim.plugins.extras.editor.fzf" },
+                { import = "lazyvim.plugins.extras.editor.neo-tree" },
                 { import = "lazyvim.plugins.extras.formatting.prettier" },
-                { import = "lazyvim.plugins.extras.lang.typescript.biome" },
                 { import = "lazyvim.plugins.extras.lang.ansible" },
+                { import = "lazyvim.plugins.extras.lang.go" },
                 { import = "lazyvim.plugins.extras.lang.json" },
                 { import = "lazyvim.plugins.extras.lang.markdown" },
                 { import = "lazyvim.plugins.extras.lang.python" },
@@ -87,8 +100,11 @@
                 { import = "lazyvim.plugins.extras.lang.sql" },
                 { import = "lazyvim.plugins.extras.lang.terraform" },
                 { import = "lazyvim.plugins.extras.lang.toml" },
+                { import = "lazyvim.plugins.extras.lang.typescript.biome" },
                 { import = "lazyvim.plugins.extras.lang.yaml" },
                 { import = "lazyvim.plugins.extras.lang.zig" },
+                -- Note: LazyVim has no templ extra; templ support is wired up
+                -- via nixvim lsp.servers.templ + treesitter + filetype below.
 
                 -- Colourscheme
                 { "neanias/everforest-nvim" },
@@ -172,6 +188,7 @@
                     formatters_by_ft = {
                       nix = { "nixfmt" },
                       hcl = { "hclfmt" },
+                      templ = { "templ" },
                     },
                   },
                 },
@@ -249,7 +266,7 @@
           lsp.servers = {
             lua_ls.enable = true;
             pyright.enable = true;
-            ts_ls.enable = true;
+            ts_ls.enable = false; # disabled: nixpkgs pnpmDeps hash is broken
             jsonls.enable = true;
             yamlls.enable = true;
             taplo.enable = true;
@@ -262,6 +279,7 @@
             biome.enable = true;
             nil.enable = true;
             gopls.enable = true;
+            templ.enable = true; # `templ lsp`, binary from extraPackages
           };
 
           # ── Extra packages (LSP binaries, formatters, tools) ──
@@ -269,7 +287,7 @@
             # LSP servers
             lua-language-server
             pyright
-            typescript-language-server
+            # typescript-language-server  # TODO: re-enable after nixpkgs pnpmDeps hash is fixed (sha256-MUSxDMlbG21KSesGdEvqa2kEpuVfLlXRUX1qV/FGsSo= → sha256-xR/EF60lVBsITKgH7wCM2wHM46PFQevD51KfCENSUH4=)
             vscode-json-languageserver
             yaml-language-server
             taplo
@@ -283,12 +301,16 @@
             biome
             nil
             gopls
+            templ # templ language server (templ lsp) + formatter (templ fmt)
 
             # Linters
             statix
             deadnix
+            golangci-lint # used by nvim-lint via extras.lang.go
 
             # Formatters
+            gofumpt # used by conform.nvim + gopls via extras.lang.go
+            # goimports removed from nixpkgs; gopls handles import organization
             stylua
             black
             prettierd
