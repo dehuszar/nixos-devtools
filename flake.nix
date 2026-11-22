@@ -58,6 +58,27 @@
             number = true;
           };
 
+          # ── Markdown: auto soft-wrap long lines, ignore line-length limits ──
+          autoCmd = [
+            {
+              event = [ "FileType" ];
+              pattern = [ "markdown" ];
+              desc = "Soft-wrap markdown; no textwidth/colorcolumn limits";
+              callback.__raw = ''
+                function()
+                  -- visually wrap long lines at word boundaries
+                  vim.opt_local.wrap = true
+                  vim.opt_local.linebreak = true
+                  vim.opt_local.breakindent = true
+                  vim.opt_local.showbreak = "  "
+                  -- ignore line-length: no hard wrapping, no column guide
+                  vim.opt_local.textwidth = 0
+                  vim.opt_local.colorcolumn = ""
+                end
+              '';
+            }
+          ];
+
           # ── lazy.nvim (installed by nixvim, configured by LazyVim) ──
           plugins.lazy.enable = true;
 
@@ -190,6 +211,16 @@
                       hcl = { "hclfmt" },
                       templ = { "templ" },
                     },
+                    formatters = {
+                      -- conform's built-in sqlfluff requires a .sqlfluff /
+                      -- pyproject.toml root file to be "available".
+                      -- The binary comes from nixvim extraPackages, so drop
+                      -- the root-dir requirement and pass the dialect explicitly.
+                      sqlfluff = {
+                        require_cwd = false,
+                        args = { "format", "--dialect", "sqlite", "-" },
+                      },
+                    },
                   },
                 },
               },
@@ -272,7 +303,6 @@
             taplo.enable = true;
             marksman.enable = true;
             ansiblels.enable = true;
-            sqls.enable = true;
             terraformls.enable = true;
             rust_analyzer.enable = true;
             zls.enable = true;
@@ -328,6 +358,14 @@
             fzf
             lazygit
           ];
+        };
+
+        # markdownlint-cli2 (run by LazyVim's markdown extra via conform/nvim-lint):
+        # ignore the line-length rule MD013 — markdown files are soft-wrapped in
+        # the editor instead of being hard-wrapped at a column limit.
+        # markdownlint-cli2 discovers this file automatically from the home dir.
+        home.file.".markdownlint.json".text = builtins.toJSON {
+          MD013 = false;
         };
 
         # gcc for building native modules, tree-sitter CLI, and dev packages
