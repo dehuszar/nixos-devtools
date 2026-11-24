@@ -96,6 +96,13 @@
 
           # ── LazyVim + extras via lazy.nvim spec ──
           extraConfigLuaPre = ''
+            -- Avoid double-formatting in biome projects: prettier will only run
+            -- where a prettier config file is actually found (prettier's own
+            -- --find-config-path), so biome-check wins in biome projects and
+            -- prettier covers filetypes biome can't parse (markdown, yaml,
+            -- html, handlebars, less).
+            vim.g.lazyvim_prettier_needs_config = true
+
             require("lazy").setup({
               spec = {
                 -- LazyVim distribution
@@ -202,26 +209,58 @@
                   },
                 },
 
-                -- Conform.nvim: configure nixfmt for Nix files
+                -- Conform.nvim: per-filetype formatter wiring
                 {
                   "stevearc/conform.nvim",
-                  opts = {
-                    formatters_by_ft = {
-                      nix = { "nixfmt" },
-                      hcl = { "hclfmt" },
-                      templ = { "templ" },
-                    },
-                    formatters = {
-                      -- conform's built-in sqlfluff requires a .sqlfluff /
-                      -- pyproject.toml root file to be "available".
-                      -- The binary comes from nixvim extraPackages, so drop
-                      -- the root-dir requirement and pass the dialect explicitly.
-                      sqlfluff = {
-                        require_cwd = false,
-                        args = { "format", "--dialect", "sqlite", "-" },
-                      },
-                    },
-                  },
+                  ---@param opts conform.setupOpts
+                  opts = function(_, opts)
+                    opts.formatters_by_ft = opts.formatters_by_ft or {}
+                    opts.formatters = opts.formatters or {}
+
+                    -- nix/hcl/templ/go pins.
+                    -- NOTE: conform's built-in HCL formatter is named "hcl"
+                    -- (it runs the hclfmt binary); goimports is not in nixpkgs,
+                    -- gopls organizes imports via LSP instead.
+                    opts.formatters_by_ft.nix = { "nixfmt" }
+                    opts.formatters_by_ft.hcl = { "hcl" }
+                    opts.formatters_by_ft.templ = { "templ" }
+                    opts.formatters_by_ft.go = { "gofumpt" }
+
+                    -- conform's built-in sqlfluff requires a .sqlfluff /
+                    -- pyproject.toml root file to be "available". The binary
+                    -- comes from nixvim extraPackages, so drop the root-dir
+                    -- requirement and pass the dialect explicitly.
+                    opts.formatters.sqlfluff = {
+                      require_cwd = false,
+                      args = { "format", "--dialect", "sqlite", "-" },
+                    }
+
+                    -- Use the prettier daemon first (much faster; no node
+                    -- startup per save), falling back to the prettier CLI.
+                    -- Mirror LazyVim's lazyvim_prettier_needs_config gate so
+                    -- prettier(d) never fights biome-check in biome projects.
+                    opts.formatters.prettierd = {
+                      condition = function(_, ctx)
+                        if vim.g.lazyvim_prettier_needs_config == true then
+                          vim.fn.system({ "prettier", "--find-config-path", ctx.filename })
+                          return vim.v.shell_error == 0
+                        end
+                        return true
+                      end,
+                    }
+
+                    -- Replace the bare "prettier" entries that the
+                    -- formatting.prettier extra appended with a fallback
+                    -- chain { "prettierd", "prettier" } (conform nested-list
+                    -- syntax: use the first available formatter).
+                    for _, list in pairs(opts.formatters_by_ft) do
+                      for i, name in ipairs(list) do
+                        if name == "prettier" then
+                          list[i] = { "prettierd", "prettier" }
+                        end
+                      end
+                    end
+                  end,
                 },
               },
 
@@ -344,6 +383,10 @@
             stylua
             black
             prettierd
+            prettier # conform's "prettier"/markdown/json/yaml formatting
+            shfmt # shell script formatting
+            fish # provides fish_indent for .fish files
+            markdown-toc # TOC regeneration (only runs with a <!-- toc --> marker)
             hclfmt
             nixfmt
             rustfmt
