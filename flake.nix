@@ -134,12 +134,23 @@
                 -- Note: LazyVim has no templ extra; templ support is wired up
                 -- via nixvim lsp.servers.templ + treesitter + filetype below.
 
-                -- Colourscheme
+                -- Colourscheme: wallust first (rendered by wallust to
+                -- ~/.local/share/nvim/site/colors/wallust.lua, on rtp; the
+                -- file self-reloads via inotify while nvim runs), everforest
+                -- as the fallback for fresh machines / failed renders.
+                -- NOTE: this LazyVim version feeds opts.colorscheme
+                -- straight into vim.cmd.colorscheme() — a LIST errors
+                -- ("Wrong number of arguments") and falls back to habamax;
+                -- strings and functions are what it accepts.
                 { "neanias/everforest-nvim" },
                 {
                   "LazyVim/LazyVim",
                   opts = {
-                    colorscheme = "everforest",
+                    colorscheme = function()
+                      if not pcall(vim.cmd.colorscheme, "wallust") then
+                        vim.cmd.colorscheme("everforest")
+                      end
+                    end,
                     background = "soft",
                   },
                 },
