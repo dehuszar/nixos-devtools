@@ -75,6 +75,26 @@ in
     lsp.formatOnSave = true;
     mini.surround.enable = true;
     mini.bufremove.enable = true; # <leader>bd buffer closing, like LazyVim
+    # mini.move powers the +Windows move/resize maps below; its default
+    # window keys (<C-arrows>, <A-arrows>) are disabled so the <leader>
+    # bindings are the only entry points (no surprise global remaps).
+    mini.move = {
+      enable = true;
+      setupOpts.mappings = {
+        window_move = {
+          left = false;
+          right = false;
+          up = false;
+          down = false;
+        };
+        window_resize = {
+          left = false;
+          right = false;
+          up = false;
+          down = false;
+        };
+      };
+    };
     statusline.lualine.enable = true;
     terminal.toggleterm = {
       enable = true;
@@ -224,8 +244,126 @@ in
         action = "<C-w>l";
         desc = "Go to right window";
       }
+      # +Windows — a real submenu (which-key only renders groups that have
+      # bound children; a bare register label shows nothing).
       {
-        key = "<leader>w";
+        key = "<leader>wh";
+        mode = [
+          "n"
+          "t"
+        ];
+        action = "<C-w>h";
+        desc = "Go to left window";
+      }
+      {
+        key = "<leader>wj";
+        mode = [
+          "n"
+          "t"
+        ];
+        action = "<C-w>j";
+        desc = "Go to lower window";
+      }
+      {
+        key = "<leader>wk";
+        mode = [
+          "n"
+          "t"
+        ];
+        action = "<C-w>k";
+        desc = "Go to upper window";
+      }
+      {
+        key = "<leader>wl";
+        mode = [
+          "n"
+          "t"
+        ];
+        action = "<C-w>l";
+        desc = "Go to right window";
+      }
+      {
+        key = "<leader>ws";
+        mode = "n";
+        action = "<C-w>s";
+        desc = "Split window below";
+      }
+      {
+        key = "<leader>wv";
+        mode = "n";
+        action = "<C-w>v";
+        desc = "Split window right";
+      }
+      {
+        key = "<leader>w=";
+        mode = "n";
+        action = "<C-w>=";
+        desc = "Equalize windows";
+      }
+      {
+        key = "<leader>wd";
+        mode = "n";
+        action = "<C-w>c";
+        desc = "Close window";
+      }
+      # Move / resize windows (mini.move; LazyVim's <leader>H/J/K/L + arrows)
+      {
+        key = "<leader>H";
+        mode = "n";
+        lua = true;
+        action = "function() require('mini.move').window_move('left') end";
+        desc = "Move window left";
+      }
+      {
+        key = "<leader>J";
+        mode = "n";
+        lua = true;
+        action = "function() require('mini.move').window_move('down') end";
+        desc = "Move window down";
+      }
+      {
+        key = "<leader>K";
+        mode = "n";
+        lua = true;
+        action = "function() require('mini.move').window_move('up') end";
+        desc = "Move window up";
+      }
+      {
+        key = "<leader>L";
+        mode = "n";
+        lua = true;
+        action = "function() require('mini.move').window_move('right') end";
+        desc = "Move window right";
+      }
+      {
+        key = "<leader><Left>";
+        mode = "n";
+        action = "<cmd>vertical resize -5<cr>";
+        desc = "Resize window: narrower";
+      }
+      {
+        key = "<leader><Right>";
+        mode = "n";
+        action = "<cmd>vertical resize +5<cr>";
+        desc = "Resize window: wider";
+      }
+      {
+        key = "<leader><Down>";
+        mode = "n";
+        action = "<cmd>resize +2<cr>";
+        desc = "Resize window: taller";
+      }
+      {
+        key = "<leader><Up>";
+        mode = "n";
+        action = "<cmd>resize -2<cr>";
+        desc = "Resize window: shorter";
+      }
+      # Save lives on <leader>s (LazyVim convention): keeping it on <leader>w
+      # collided with the +Windows group label — a mapping AND a group on the
+      # same prefix makes which-key stall on the prefix for timeoutlen.
+      {
+        key = "<leader>s";
         mode = "n";
         action = "<cmd>w<cr>";
         desc = "Save file";
@@ -292,7 +430,7 @@ in
       "<leader>q" = "+Quit";
       "<leader>t" = "+Git Toggles"; # gitsigns blame/deleted toggles
       "<leader>u" = "+UI";
-      "<leader>w" = "+Windows";
+      "<leader>w" = "+Windows"; # group header; children are the w* maps
     };
 
     # ── Treesitter ──
