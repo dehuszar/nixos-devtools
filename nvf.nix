@@ -51,6 +51,9 @@ in
     options = {
       number = true;
       relativenumber = true;
+      # which-key pops the menu after 500ms of leader-idle (LazyVim did the
+      # same; the Neovim default is a sluggish 1000ms)
+      timeoutlen = 500;
     };
 
     # *.templ -> filetype templ
@@ -71,6 +74,7 @@ in
     # LSP format fallback after conform, like today's conform+lsp setup
     lsp.formatOnSave = true;
     mini.surround.enable = true;
+    mini.bufremove.enable = true; # <leader>bd buffer closing, like LazyVim
     statusline.lualine.enable = true;
     terminal.toggleterm = {
       enable = true;
@@ -95,6 +99,200 @@ in
           enabled = false;
         };
       };
+    };
+
+    # ── LazyVim-style <leader> layer ──
+    # nvf ships plugins but (deliberately) not a distro keymap layer, so the
+    # which-key menu starts sparse: only module-provided maps show up (l*,
+    # h*, t*, c*, gg, o*).  These mappings recreate the LazyVim core set on
+    # the plugins actually installed here (fzf-lua pickers, neo-tree,
+    # mini.bufremove).  Group labels come from binds.whichKey.register.
+    keymaps = [
+      # +Find — fzf-lua (was: telescope via LazyVim's fzf extra)
+      {
+        key = "<leader>ff";
+        mode = "n";
+        action = "<cmd>FzfLua files<cr>";
+        desc = "Find files";
+      }
+      {
+        key = "<leader>fg";
+        mode = "n";
+        action = "<cmd>FzfLua live_grep<cr>";
+        desc = "Live grep";
+      }
+      {
+        key = "<leader>fb";
+        mode = "n";
+        action = "<cmd>FzfLua buffers<cr>";
+        desc = "Buffer list";
+      }
+      {
+        key = "<leader>fr";
+        mode = "n";
+        action = "<cmd>FzfLua oldfiles<cr>";
+        desc = "Recent files";
+      }
+      {
+        key = "<leader>fh";
+        mode = "n";
+        action = "<cmd>FzfLua help_tags<cr>";
+        desc = "Help";
+      }
+      {
+        key = "<leader>:";
+        mode = "n";
+        action = "<cmd>FzfLua commands<cr>";
+        desc = "Command palette";
+      }
+      {
+        key = "<leader>;";
+        mode = "n";
+        action = "<cmd>FzfLua keymaps<cr>";
+        desc = "Keymap browser";
+      }
+
+      # +Buffers
+      {
+        key = "<leader>bb";
+        mode = "n";
+        action = "<cmd>b #<cr>";
+        desc = "Switch to other buffer";
+      }
+      {
+        key = "<leader>bd";
+        mode = "n";
+        lua = true;
+        action = "function() require('mini.bufremove').delete() end";
+        desc = "Delete buffer";
+      }
+      {
+        key = "<S-h>";
+        mode = "n";
+        action = "<cmd>bprevious<cr>";
+        desc = "Prev buffer";
+      }
+      {
+        key = "<S-l>";
+        mode = "n";
+        action = "<cmd>bnext<cr>";
+        desc = "Next buffer";
+      }
+
+      # +Explorer
+      {
+        key = "<leader>e";
+        mode = "n";
+        action = "<cmd>Neotree toggle<cr>";
+        desc = "Explorer (neo-tree) toggle";
+      }
+
+      # +Windows (LazyVim core)
+      {
+        key = "<C-h>";
+        mode = [
+          "n"
+          "t"
+        ];
+        action = "<C-w>h";
+        desc = "Go to left window";
+      }
+      {
+        key = "<C-j>";
+        mode = [
+          "n"
+          "t"
+        ];
+        action = "<C-w>j";
+        desc = "Go to lower window";
+      }
+      {
+        key = "<C-k>";
+        mode = [
+          "n"
+          "t"
+        ];
+        action = "<C-w>k";
+        desc = "Go to upper window";
+      }
+      {
+        key = "<C-l>";
+        mode = [
+          "n"
+          "t"
+        ];
+        action = "<C-w>l";
+        desc = "Go to right window";
+      }
+      {
+        key = "<leader>w";
+        mode = "n";
+        action = "<cmd>w<cr>";
+        desc = "Save file";
+      }
+
+      # +Quit
+      {
+        key = "<leader>q";
+        mode = "n";
+        lua = true;
+        action = ''
+          function()
+            -- LazyVim's "close buffer": fall back to :q when it is the last one
+            if vim.fn.winnr('$') == 1 and vim.fn.bufnr('$') == 1 then
+              vim.cmd.quit()
+            else
+              require('mini.bufremove').delete()
+            end
+          end
+        '';
+        desc = "Close buffer";
+      }
+      {
+        key = "<leader>Q";
+        mode = "n";
+        action = "<cmd>confirm q a<cr>";
+        desc = "Quit Neovim (confirm)";
+      }
+
+      # +UI
+      {
+        key = "<leader>uv";
+        mode = "n";
+        lua = true;
+        action = "function() vim.wo.wrap = not vim.wo.wrap end";
+        desc = "Toggle line wrap";
+      }
+      {
+        key = "<leader>ul";
+        mode = "n";
+        lua = true;
+        action = "function() vim.wo.relativenumber = not vim.wo.relativenumber end";
+        desc = "Toggle relative line numbers";
+      }
+      {
+        key = "<leader>us";
+        mode = "n";
+        lua = true;
+        action = "function() vim.wo.spell = not vim.wo.spell end";
+        desc = "Toggle spell check";
+      }
+    ];
+
+    # which-key group headers (the "+Menu" rows LazyVim registered en masse)
+    binds.whichKey.register = {
+      "<leader>b" = "+Buffers";
+      "<leader>c" = "+Conflicts"; # git-conflict's ours/theirs/both/none
+      "<leader>e" = "+Explorer";
+      "<leader>f" = "+Find";
+      "<leader>g" = "+Git"; # gg = lazygit
+      "<leader>h" = "+Gitsigns";
+      "<leader>l" = "+LSP";
+      "<leader>o" = "+Octo";
+      "<leader>q" = "+Quit";
+      "<leader>t" = "+Git Toggles"; # gitsigns blame/deleted toggles
+      "<leader>u" = "+UI";
+      "<leader>w" = "+Windows";
     };
 
     # ── Treesitter ──

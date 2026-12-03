@@ -79,7 +79,7 @@
               "nixvim"
               "nvf"
             ];
-            default = "nixvim";
+            default = "nvf";
             description = ''
               Which framework builds the Neovim configuration.
               "nixvim" = current nixvim + LazyVim setup (unchanged).
