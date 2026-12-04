@@ -62,6 +62,9 @@ in
     # ── Core feature modules (replaces LazyVim core + extras) ──
     autocomplete.blink-cmp.enable = true;
     autopairs.nvim-autopairs.enable = true;
+    # flash.nvim: LazyVim's s/S/r/R/<c-s> jump motions — nvf's module ships
+    # exactly those default mappings
+    utility.motion.flash-nvim.enable = true;
     binds.whichKey.enable = true;
     comments.comment-nvim.enable = true;
     dashboard.alpha.enable = true;
@@ -393,27 +396,388 @@ in
         desc = "Quit Neovim (confirm)";
       }
 
-      # +UI
+      # +UI (static maps; the Snacks *toggle* family lives in
+      # luaConfigRC.snacks-toggles — Snacks.toggle sets its own descs, so
+      # those rows appear in which-key automatically)
       {
-        key = "<leader>uv";
+        key = "<leader>ur";
         mode = "n";
-        lua = true;
-        action = "function() vim.wo.wrap = not vim.wo.wrap end";
-        desc = "Toggle line wrap";
+        action = "<cmd>nohlsearch<bar>diffupdate<cr>";
+        desc = "Clear search highlight / redraw";
       }
       {
-        key = "<leader>ul";
+        key = "<leader>ui";
         mode = "n";
         lua = true;
-        action = "function() vim.wo.relativenumber = not vim.wo.relativenumber end";
-        desc = "Toggle relative line numbers";
+        action = "vim.show_pos";
+        desc = "Inspect position";
       }
       {
-        key = "<leader>us";
+        key = "<leader>uI";
         mode = "n";
         lua = true;
-        action = "function() vim.wo.spell = not vim.wo.spell end";
-        desc = "Toggle spell check";
+        action = "function() vim.treesitter.inspect_tree(); vim.api.nvim_input('I') end";
+        desc = "Inspect treesitter tree";
+      }
+      {
+        key = "<leader>un";
+        mode = "n";
+        lua = true;
+        action = "function() pcall(require('snacks.notifier').hide) end";
+        desc = "Dismiss notifications";
+      }
+
+      # ── LSP classic aliases (KEYMAPS.md: kill the gd/gr/K muscle-memory gap) ──
+      # Duplicates exist on <leader>l* — both menus stay valid.
+      {
+        key = "gd";
+        mode = "n";
+        action = "<cmd>lua vim.lsp.buf.definition()<cr>";
+        desc = "Goto definition";
+      }
+      {
+        key = "gD";
+        mode = "n";
+        action = "<cmd>lua vim.lsp.buf.declaration()<cr>";
+        desc = "Goto declaration";
+      }
+      {
+        key = "gy";
+        mode = "n";
+        action = "<cmd>lua vim.lsp.buf.type_definition()<cr>";
+        desc = "Goto type definition";
+      }
+      {
+        key = "gI";
+        mode = "n";
+        action = "<cmd>lua vim.lsp.buf.implementation()<cr>";
+        desc = "Goto implementation";
+      }
+      {
+        key = "gr";
+        mode = "n";
+        action = "<cmd>lua vim.lsp.buf.references()<cr>";
+        desc = "References";
+      }
+      {
+        key = "K";
+        mode = "n";
+        action = "<cmd>lua vim.lsp.buf.hover()<cr>";
+        desc = "Hover";
+      }
+      {
+        key = "gK";
+        mode = "n";
+        action = "<cmd>lua vim.lsp.buf.signature_help()<cr>";
+        desc = "Signature help";
+      }
+      {
+        key = "<leader>ca";
+        mode = [
+          "n"
+          "v"
+        ];
+        action = "<cmd>lua vim.lsp.buf.code_action()<cr>";
+        desc = "Code action";
+      }
+      {
+        key = "<leader>cr";
+        mode = "n";
+        action = "<cmd>lua vim.lsp.buf.rename()<cr>";
+        desc = "Rename symbol";
+      }
+      {
+        key = "<leader>cd";
+        mode = "n";
+        action = "<cmd>lua vim.diagnostic.open_float()<cr>";
+        desc = "Line diagnostics";
+      }
+      {
+        key = "<leader>cR";
+        mode = "n";
+        lua = true;
+        action = "function() pcall(require('snacks.rename').rename_file) end";
+        desc = "Rename file (LSP-aware)";
+      }
+      {
+        key = "]]";
+        mode = "n";
+        lua = true;
+        action = "function() local w = require('snacks.words'); if w.is_enabled() then w.jump(vim.v.count1) end end";
+        desc = "Next reference";
+      }
+      {
+        key = "[[";
+        mode = "n";
+        lua = true;
+        action = "function() local w = require('snacks.words'); if w.is_enabled() then w.jump(-vim.v.count1) end end";
+        desc = "Prev reference";
+      }
+
+      # ── +Search (the whole LazyVim s-menu; nvf binds none of it) ──
+      {
+        key = "<leader>/";
+        mode = "n";
+        action = "<cmd>FzfLua live_grep<cr>";
+        desc = "Grep (root)";
+      }
+      {
+        key = "<leader>sg";
+        mode = "n";
+        action = "<cmd>FzfLua live_grep<cr>";
+        desc = "Grep (root)";
+      }
+      {
+        key = "<leader>sG";
+        mode = "n";
+        lua = true;
+        action = "function() require('fzf-lua').live_grep({ cwd = vim.fn.getcwd() }) end";
+        desc = "Grep (cwd)";
+      }
+      {
+        key = "<leader>sw";
+        mode = "n";
+        lua = true;
+        action = "function() require('fzf-lua').grep({ search = vim.fn.expand('<cword>') }) end";
+        desc = "Grep word under cursor";
+      }
+      {
+        key = "<leader>ss";
+        mode = "n";
+        action = "<cmd>FzfLua lsp_symbols<cr>";
+        desc = "Goto symbol (document)";
+      }
+      {
+        key = "<leader>sS";
+        mode = "n";
+        action = "<cmd>FzfLua lsp_workspace_symbols<cr>";
+        desc = "Goto symbol (workspace)";
+      }
+      {
+        key = "<leader>sd";
+        mode = "n";
+        action = "<cmd>FzfLua diagnostics_document<cr>";
+        desc = "Document diagnostics";
+      }
+      {
+        key = "<leader>sb";
+        mode = "n";
+        action = "<cmd>FzfLua buffers<cr>";
+        desc = "Buffers";
+      }
+      {
+        key = "<leader>sc";
+        mode = "n";
+        action = "<cmd>FzfLua command_history<cr>";
+        desc = "Command history";
+      }
+      {
+        key = "<leader>sC";
+        mode = "n";
+        action = "<cmd>FzfLua commands<cr>";
+        desc = "Commands";
+      }
+      {
+        key = "<leader>sh";
+        mode = "n";
+        action = "<cmd>FzfLua help_tags<cr>";
+        desc = "Help pages";
+      }
+      {
+        key = "<leader>sk";
+        mode = "n";
+        action = "<cmd>FzfLua keymaps<cr>";
+        desc = "Keymaps";
+      }
+      {
+        key = "<leader>sm";
+        mode = "n";
+        action = "<cmd>FzfLua marks<cr>";
+        desc = "Jump to mark";
+      }
+      {
+        key = "<leader>sj";
+        mode = "n";
+        action = "<cmd>FzfLua jumps<cr>";
+        desc = "Jumplist";
+      }
+      {
+        key = "<leader>sl";
+        mode = "n";
+        action = "<cmd>FzfLua loclist<cr>";
+        desc = "Location list";
+      }
+      {
+        key = "<leader>sq";
+        mode = "n";
+        action = "<cmd>FzfLua quickfix<cr>";
+        desc = "Quickfix list";
+      }
+      {
+        key = "<leader>sM";
+        mode = "n";
+        action = "<cmd>FzfLua man_pages<cr>";
+        desc = "Man pages";
+      }
+      {
+        key = "<leader>sR";
+        mode = "n";
+        action = "<cmd>FzfLua resume<cr>";
+        desc = "Resume last picker";
+      }
+
+      # ── Find additions (cwd variants; ff/fg/fb/fr/fh already above) ──
+      {
+        key = "<leader>fF";
+        mode = "n";
+        lua = true;
+        action = "function() require('fzf-lua').files({ cwd = vim.fn.expand('%:p:h') }) end";
+        desc = "Find files (file's dir)";
+      }
+      {
+        key = "<leader>fc";
+        mode = "n";
+        lua = true;
+        action = "function() require('fzf-lua').files({ cwd = vim.fn.stdpath('config') }) end";
+        desc = "Find config file";
+      }
+      {
+        key = "<leader><space>";
+        mode = "n";
+        action = "<cmd>FzfLua files<cr>";
+        desc = "Find files";
+      }
+
+      # ── Buffers additions ──
+      {
+        key = "<leader>bo";
+        mode = "n";
+        lua = true;
+        action = "function() for _, b in ipairs(vim.api.nvim_list_bufs()) do if b ~= vim.api.nvim_get_current_buf() and vim.fn.buflisted(b) == 1 then pcall(vim.api.nvim_buf_delete, b, { force = false }) end end end";
+        desc = "Delete other buffers";
+      }
+      {
+        key = "[b";
+        mode = "n";
+        action = "<cmd>bprevious<cr>";
+        desc = "Prev buffer";
+      }
+      {
+        key = "]b";
+        mode = "n";
+        action = "<cmd>bnext<cr>";
+        desc = "Next buffer";
+      }
+
+      # ── Comment (comment-nvim only ships gcc; LazyVim adds these) ──
+      {
+        key = "gco";
+        mode = "n";
+        action = "o<Esc>k";
+        desc = "Add comment below";
+      }
+      {
+        key = "gcO";
+        mode = "n";
+        action = "O<Esc>j";
+        desc = "Add comment above";
+      }
+
+      # ── Git fzf-lua entries (lazygit stays <leader>gg) ──
+      {
+        key = "<leader>gs";
+        mode = "n";
+        action = "<cmd>FzfLua git_status<cr>";
+        desc = "Git status";
+      }
+      {
+        key = "<leader>gc";
+        mode = "n";
+        action = "<cmd>FzfLua git_commits<cr>";
+        desc = "Git commits";
+      }
+      {
+        key = "<leader>gf";
+        mode = "n";
+        action = "<cmd>FzfLua git_bcommits<cr>";
+        desc = "Git file history";
+      }
+      {
+        key = "<leader>gl";
+        mode = "n";
+        action = "<cmd>FzfLua git_commits<cr>";
+        desc = "Git log";
+      }
+      {
+        key = "<leader>ge";
+        mode = "n";
+        action = "<cmd>Neotree git_status<cr>";
+        desc = "Git explorer (neo-tree)";
+      }
+      # gitbrowse equivalents via gitlinker (already installed via git.enable)
+      {
+        key = "<leader>gB";
+        mode = [
+          "n"
+          "x"
+        ];
+        lua = true;
+        action = "function() require('gitlinker').get_buf_range_url('n', { action_callback = require('gitlinker.actions').open_in_browser }) end";
+        desc = "Browse remote (open)";
+      }
+      {
+        key = "<leader>gY";
+        mode = [
+          "n"
+          "x"
+        ];
+        lua = true;
+        action = "function() require('gitlinker').get_buf_range_url('n') end";
+        desc = "Browse remote (copy URL)";
+      }
+
+      # ── +Tabs (LazyVim's <leader><tab> submenu) ──
+      {
+        key = "<leader><tab><tab>";
+        mode = "n";
+        action = "<cmd>tabnew<cr>";
+        desc = "New tab";
+      }
+      {
+        key = "<leader><tab>o";
+        mode = "n";
+        action = "<cmd>tabonly<cr>";
+        desc = "Close other tabs";
+      }
+      {
+        key = "<leader><tab>f";
+        mode = "n";
+        action = "<cmd>tabfirst<cr>";
+        desc = "First tab";
+      }
+      {
+        key = "<leader><tab>l";
+        mode = "n";
+        action = "<cmd>tablast<cr>";
+        desc = "Last tab";
+      }
+      {
+        key = "<leader><tab>[";
+        mode = "n";
+        action = "<cmd>tabprevious<cr>";
+        desc = "Prev tab";
+      }
+      {
+        key = "<leader><tab>]";
+        mode = "n";
+        action = "<cmd>tabnext<cr>";
+        desc = "Next tab";
+      }
+      {
+        key = "<leader><tab>d";
+        mode = "n";
+        action = "<cmd>tabclose<cr>";
+        desc = "Close tab";
       }
     ];
 
@@ -428,7 +792,9 @@ in
       "<leader>l" = "+LSP";
       "<leader>o" = "+Octo";
       "<leader>q" = "+Quit";
+      "<leader>s" = "+Search";
       "<leader>t" = "+Git Toggles"; # gitsigns blame/deleted toggles
+      "<leader><tab>" = "+Tabs";
       "<leader>u" = "+UI";
       "<leader>w" = "+Windows"; # group header; children are the w* maps
     };
@@ -628,6 +994,28 @@ in
         end
 
         vim.api.nvim_exec_autocmds("ColorScheme", { modeline = false })
+      '';
+
+      # Snacks toggle family — LazyVim's <leader>u* rows. Snacks.toggle:map()
+      # registers via vim.keymap.set with its own desc, so every toggle shows
+      # up in which-key with no extra registration.
+      snacks-toggles = dag.entryAfter [ "pluginConfigs" ] ''
+        local ok, Snacks = pcall(require, "snacks")
+        if not ok then return end
+        Snacks.toggle.option("wrap", { name = "Wrap" }):map("<leader>uw")
+        Snacks.toggle.option("spell", { name = "Spelling" }):map("<leader>us")
+        Snacks.toggle.option("relativenumber", { name = "Relative Number" }):map("<leader>uL")
+        Snacks.toggle.line_number():map("<leader>ul")
+        Snacks.toggle.diagnostics():map("<leader>ud")
+        Snacks.toggle.treesitter():map("<leader>uT")
+        Snacks.toggle.option("background", { off = "light", on = "dark", name = "Dark Background" }):map("<leader>ub")
+        Snacks.toggle.dim():map("<leader>uD")
+        Snacks.toggle.animate():map("<leader>ua")
+        Snacks.toggle.indent():map("<leader>ug")
+        Snacks.toggle.scroll():map("<leader>uS")
+        if vim.lsp.inlay_hint then
+          Snacks.toggle.inlay_hints():map("<leader>uh")
+        end
       '';
 
       # Conform runtime rewrite, ported from the LazyVim opts function.

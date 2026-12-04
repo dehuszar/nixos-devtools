@@ -401,6 +401,15 @@ LSP/formatter parity (already handled in `MIGRATION-NVF.md`).
 
 ## Summary: what to actually change
 
+> **Status update (this commit):** everything in "Highest value" plus the
+> buffer/tab/comment/git/Find-alias 🔧 entries from this doc is now
+> implemented in `nvf.nix`, each with a which-key `desc` and group labels
+> (`+Search`, `+Tabs` added). An automated audit of the generated init.lua
+> confirms 0 keymaps without descriptions. Still deliberately off
+> (decide-then-enable): Trouble, bufferline, persisted sessions, and
+> todo-comments (`<leader>st`/`sT`). LSP keys were added as *aliases*
+> (`gd`/`gr`/`K`/`<leader>ca` alongside the native `<leader>l*` menu).
+
 **Highest value (fills real gaps, all zero-risk appends to `keymaps`):**
 1. The **Search** block (`<leader>s*`) — biggest missing menu.
 2. **LSP aliases** `gd gr K <leader>ca <leader>cr` — kills the biggest
