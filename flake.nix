@@ -1,5 +1,4 @@
 # dev flake
-#
 # Development environment: Neovim via nixvim + LazyVim or nvf (toggle with
 # `devtools.editor`), Go and python toolchains, git, bootdev-cli, and more.
 # Exposed as a home-manager module.

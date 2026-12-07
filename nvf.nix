@@ -54,6 +54,10 @@ in
       # which-key pops the menu after 500ms of leader-idle (LazyVim did the
       # same; the Neovim default is a sluggish 1000ms)
       timeoutlen = 500;
+      expandtab = true;
+      shiftwidth = 2;
+      tabstop = 2;
+      smartindent = true;
     };
 
     # *.templ -> filetype templ
@@ -650,6 +654,12 @@ in
 
       # ── Buffers additions ──
       {
+        key = "<leader>be";
+        mode = "n";
+        action = "<cmd>Neotree buffers toggle right<cr>";
+        desc = "Buffer explorer (neo-tree)";
+      }
+      {
         key = "<leader>bo";
         mode = "n";
         lua = true;
@@ -782,21 +792,25 @@ in
     ];
 
     # which-key group headers (the "+Menu" rows LazyVim registered en masse)
-    binds.whichKey.register = {
-      "<leader>b" = "+Buffers";
-      "<leader>c" = "+Conflicts"; # git-conflict's ours/theirs/both/none
-      "<leader>e" = "+Explorer";
-      "<leader>f" = "+Find";
-      "<leader>g" = "+Git"; # gg = lazygit
-      "<leader>h" = "+Gitsigns";
-      "<leader>l" = "+LSP";
-      "<leader>o" = "+Octo";
-      "<leader>q" = "+Quit";
-      "<leader>s" = "+Search";
-      "<leader>t" = "+Git Toggles"; # gitsigns blame/deleted toggles
-      "<leader><tab>" = "+Tabs";
-      "<leader>u" = "+UI";
-      "<leader>w" = "+Windows"; # group header; children are the w* maps
+    binds.whichKey = {
+      enable = true;
+      setupOpts.preset = "helix";
+      register = {
+        "<leader>b" = "+Buffers";
+        "<leader>c" = "+Conflicts"; # git-conflict's ours/theirs/both/none
+        "<leader>e" = "+Explorer";
+        "<leader>f" = "+Find";
+        "<leader>g" = "+Git"; # gg = lazygit
+        "<leader>h" = "+Gitsigns";
+        "<leader>l" = "+LSP";
+        "<leader>o" = "+Octo";
+        "<leader>q" = "+Quit";
+        "<leader>s" = "+Search";
+        "<leader>t" = "+Git Toggles"; # gitsigns blame/deleted toggles
+        "<leader><tab>" = "+Tabs";
+        "<leader>u" = "+UI";
+        "<leader>w" = "+Windows"; # group header; children are the w* maps
+      };
     };
 
     # ── Treesitter ──
@@ -1048,6 +1062,17 @@ in
           callback = prettier_chains,
           desc = "conform: fallback chains safety net (no LazyFile fired)",
         })
+      '';
+
+      # LazyVim's which-key buffer list: <leader>b shows open buffers
+      which-key-buffers = dag.entryAfter [ "pluginConfigs" ] ''
+        local ok, wk = pcall(require, "which-key")
+          if not ok then return end
+          wk.add({
+          { "<leader>b", group = "Buffers", expand = function()
+            return require("which-key.extras").expand.buf()
+          end},
+          })
       '';
     };
 
