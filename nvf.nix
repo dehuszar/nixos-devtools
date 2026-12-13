@@ -23,6 +23,7 @@
   lib,
   nvf,
   datastar-nvim,
+  dooing,
   everforest-nvim,
   flexoki-neovim,
   matteblack-nvim,
@@ -1142,6 +1143,11 @@ in
         datastar-nvim = {
           package = buildPlugin "datastar.nvim" datastar-nvim;
           setup = "require('datastar').setup({})";
+        };
+
+        dooing = {
+          package = buildPlugin "dooing" dooing;
+          setup = "require('dooing').setup({ ui = { style = 'modern' } })";
         };
 
         everforest-nvim = {

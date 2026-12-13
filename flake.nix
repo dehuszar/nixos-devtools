@@ -21,6 +21,10 @@
       url = "github:WillEhrendreich/datastar.nvim";
       flake = false;
     };
+    dooing = {
+      url = "github:atiladefreitas/dooing";
+      flake = false;
+    };
     everforest-nvim = {
       url = "github:neanias/everforest-nvim";
       flake = false;
@@ -42,6 +46,7 @@
       nixvim,
       nvf,
       datastar-nvim,
+      dooing,
       everforest-nvim,
       flexoki-neovim,
       matteblack-nvim,
@@ -479,6 +484,7 @@
                   lib
                   nvf
                   datastar-nvim
+                  dooing
                   everforest-nvim
                   flexoki-neovim
                   matteblack-nvim
