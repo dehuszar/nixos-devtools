@@ -66,10 +66,10 @@ in
     # ── Core feature modules (replaces LazyVim core + extras) ──
     autocomplete.blink-cmp.enable = true;
     autopairs.nvim-autopairs.enable = true;
+    notes.todo-comments.enable = true;
     # flash.nvim: LazyVim's s/S/r/R/<c-s> jump motions — nvf's module ships
     # exactly those default mappings
     utility.motion.flash-nvim.enable = true;
-    binds.whichKey.enable = true;
     comments.comment-nvim.enable = true;
     dashboard.alpha.enable = true;
     filetree.neo-tree.enable = true;
@@ -118,6 +118,9 @@ in
           hidden = true;
           sources = {
             files = {
+              hidden = true;
+            };
+            grep = {
               hidden = true;
             };
           };
@@ -629,6 +632,12 @@ in
         action = "<cmd>FzfLua resume<cr>";
         desc = "Resume last picker";
       }
+      {
+        key = "<leader>st";
+        mode = "n";
+        action = "<cmd>TodoFzfLua<cr>";
+        desc = "Todo comments";
+      }
 
       # ── Find additions (cwd variants; ff/fg/fb/fr/fh already above) ──
       {
@@ -1034,21 +1043,29 @@ in
 
       # Conform runtime rewrite, ported from the LazyVim opts function.
       # Replace the bare "prettier" entries produced by the language modules
-      # with a { "prettierd", "prettier" } fallback chain (daemon first: no
-      # node startup per save).  The prettierd condition (config above) keeps
-      # prettier(d) out of biome projects, replacing the old
-      # vim.g.lazyvim_prettier_needs_config gate.  Runs after conform's lazy
-      # setup (lz.n registers its User LazyFile hook before pluginConfigs)
-      # and on VimEnter as a safety net; idempotent, so repeat fires are free.
+      # with a flat { "prettierd", "prettier" } chain (daemon first: no node
+      # startup per save), marking the list with stop_after_first so only the
+      # first available formatter runs.  (Conform removed the old nested {}
+      # fallback syntax; stop_after_first is its replacement.)  The prettierd
+      # condition (config below) keeps prettier(d) out of biome projects,
+      # replacing the old vim.g.lazyvim_prettier_needs_config gate.  Runs
+      # after conform's lazy setup (lz.n registers its User LazyFile hook
+      # before pluginConfigs) and on VimEnter as a safety net; idempotent, so
+      # repeat fires are free.
       conform-extras = dag.entryAfter [ "pluginConfigs" ] ''
         local function prettier_chains()
           local ok, conform = pcall(require, "conform")
           if not ok then return end
           for _, list in pairs(conform.formatters_by_ft) do
-            for i, name in ipairs(list) do
-              if name == "prettier" then
-                list[i] = { "prettierd", "prettier" }
+            local rewrote = false
+            for i = #list, 1, -1 do
+              if list[i] == "prettier" then
+                rewrote = true
+                table.insert(list, i, "prettierd")
               end
+            end
+            if rewrote then
+              list.stop_after_first = true
             end
           end
         end
@@ -1056,7 +1073,7 @@ in
         vim.api.nvim_create_autocmd("User", {
           pattern = "LazyFile",
           callback = prettier_chains,
-          desc = "conform: prettier -> { prettierd, prettier } fallback chains",
+          desc = "conform: prettier -> prettierd-first chains (stop_after_first)",
         })
         vim.api.nvim_create_autocmd("VimEnter", {
           callback = prettier_chains,
@@ -1077,7 +1094,7 @@ in
     };
 
     # Conform: formatter definitions + per-filetype chains that need
-    # fallback-group syntax.  Ported from the LazyVim opts function:
+    # fallback semantics.  Ported from the LazyVim opts function:
     #  - templ formatter pin
     #  - sqlfluff: conform's built-in requires a .sqlfluff/pyproject.toml
     #    root file; the binary comes from the wrapper, so relax that and pin
@@ -1085,11 +1102,12 @@ in
     #  - prettierd daemon first (no node startup per save), gated on a
     #    discoverable prettier config so it never fights biome-check in
     #    biome projects (this replaces vim.g.lazyvim_prettier_needs_config).
-    #  - the prettierd -> prettier fallback chain (conform nested-list
-    #    syntax) is rewritten at runtime in luaConfigRC.conform-extras:
-    #    formatters_by_ft merges language-module definitions in a way where
-    #    neither mkForce nor a raised override priority wins per-key, so the
-    #    rewrite happens on the live conform table after setup instead.
+    #  - the prettierd -> prettier fallback chain is rewritten at runtime in
+    #    luaConfigRC.conform-extras (flat list + stop_after_first, since
+    #    conform removed the nested {} syntax): formatters_by_ft merges
+    #    language-module definitions in a way where neither mkForce nor a
+    #    raised override priority wins per-key, so the rewrite happens on the
+    #    live conform table after setup instead.
     formatter.conform-nvim.setupOpts.formatters = {
       prettierd.condition = mkLuaInline ''
         function(_, ctx)
@@ -1115,12 +1133,10 @@ in
     # hot-swap list survives; wallust remains the actual source of truth.
     extraPlugins =
       let
-        theme =
-          name: package:
-          {
-            inherit package;
-            setup = "";
-          };
+        theme = name: package: {
+          inherit package;
+          setup = "";
+        };
       in
       {
         datastar-nvim = {
