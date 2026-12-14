@@ -2,6 +2,8 @@
 # Development environment: Neovim via nixvim + LazyVim or nvf (toggle with
 # `devtools.editor`), Go and python toolchains, git, bootdev-cli, and more.
 # Exposed as a home-manager module.
+# TODO: Remove LazyVim
+# TODO: Add picture support for Markdown
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -19,10 +21,6 @@
     # Plugins for the nvf config that are in neither nixpkgs nor nvf's pins.
     datastar-nvim = {
       url = "github:WillEhrendreich/datastar.nvim";
-      flake = false;
-    };
-    dooing = {
-      url = "github:atiladefreitas/dooing";
       flake = false;
     };
     everforest-nvim = {
@@ -46,7 +44,6 @@
       nixvim,
       nvf,
       datastar-nvim,
-      dooing,
       everforest-nvim,
       flexoki-neovim,
       matteblack-nvim,
@@ -484,7 +481,6 @@
                   lib
                   nvf
                   datastar-nvim
-                  dooing
                   everforest-nvim
                   flexoki-neovim
                   matteblack-nvim

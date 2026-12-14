@@ -18,12 +18,12 @@
 #   ansible / biome-as-LSP      -> dropped (signed off in migration review)
 #   templ (LSP/fmt/ts/ft)       -> lsp.servers.templ + conform + grammars
 #   wallust-first colorscheme   -> luaConfigRC.wallust-theme (runtime, no rebuilds)
+# TODO: Review [NVF Module Options](https://nvf.notashelf.dev/options.html#option-vim.presence.neocord.setupOpts.main_image) to learn what's available
 {
   pkgs,
   lib,
   nvf,
   datastar-nvim,
-  dooing,
   everforest-nvim,
   flexoki-neovim,
   matteblack-nvim,
@@ -1143,11 +1143,6 @@ in
         datastar-nvim = {
           package = buildPlugin "datastar.nvim" datastar-nvim;
           setup = "require('datastar').setup({})";
-        };
-
-        dooing = {
-          package = buildPlugin "dooing" dooing;
-          setup = "require('dooing').setup({ ui = { style = 'modern' } })";
         };
 
         everforest-nvim = {
