@@ -14,7 +14,8 @@
 #   blink.cmp (LazyVim core)    -> vim.autocomplete.blink-cmp
 #   lualine / gitsigns /        -> statusline.lualine / git.enable /
 #   nvim-lint (extras)            diagnostics presets via enableExtraDiagnostics
-#   <leader>gg lazygit          -> terminal.toggleterm.lazygit (same key)
+#   <leader>gg lazygit          -> Snacks.terminal keyed per git repo (see
+#                                   terminal.toggleterm + the <leader>gg keymap)
 #   ansible / biome-as-LSP      -> dropped (signed off in migration review)
 #   templ (LSP/fmt/ts/ft)       -> lsp.servers.templ + conform + grammars
 #   wallust-first colorscheme   -> luaConfigRC.wallust-theme (runtime, no rebuilds)
@@ -106,8 +107,13 @@ in
     statusline.lualine.enable = true;
     terminal.toggleterm = {
       enable = true;
-      # lazygit in a floating terminal on <leader>gg — same binding LazyVim used
-      lazygit.enable = true;
+      # lazygit module OFF: nvf's toggleterm lazygit terminal is a single
+      # instance created without a cwd, so it stays pinned to Neovim's
+      # startup directory — with nvim started in a parent folder it can no
+      # longer follow the active buffer's repo (LazyVim-era behavior).
+      # <leader>gg is re-registered below via Snacks.terminal, which keys a
+      # terminal per (cmd, cwd): one lazygit per repo, each in the right one.
+      lazygit.enable = false;
     };
     visuals.indent-blankline.enable = true;
 
@@ -734,6 +740,28 @@ in
         action = "<cmd>Neotree git_status<cr>";
         desc = "Git explorer (neo-tree)";
       }
+      # ── lazygit on <leader>gg, rooted at the ACTIVE BUFFER's repo ──
+      # (git rev-parse walks up from the buffer's dir; falls back to the
+      # file's dir / cwd outside any repo).  Snacks.terminal keeps one
+      # instance per cwd, so buffers in different repos get their own lazygit.
+      {
+        key = "<leader>gg";
+        mode = "n";
+        lua = true;
+        action = ''
+          function()
+            local dir = vim.fn.expand("%:p:h")
+            if dir == "" or vim.fn.isdirectory(dir) == 0 then dir = vim.fn.getcwd() end
+            local top = vim.fn.system({ "git", "-C", dir, "rev-parse", "--show-toplevel" })
+            local cwd = vim.v.shell_error == 0 and vim.fn.trim(top) or dir
+            require("snacks").terminal.toggle({ "lazygit" }, {
+              cwd = cwd,
+              win = { position = "float" },
+            })
+          end
+        '';
+        desc = "Lazygit (buffer repo)";
+      }
       # gitbrowse equivalents via gitlinker (already installed via git.enable)
       {
         key = "<leader>gB";
@@ -976,6 +1004,35 @@ in
 
     # ── Post-plugin Lua wiring ──
     luaConfigRC = {
+      # Follow the active buffer's git repo (replaces LazyVim's rooter /
+      # auto-chdir behavior): Neovim is often started in a parent folder
+      # holding several repos, and cwd-based tooling (octo, fzf-lua git
+      # pickers, toggleterm) must infer the repo of the current buffer, not
+      # the startup dir.  :cd to the buffer's git toplevel on buffer entry;
+      # results cached per directory; terminal/no-file buffers are ignored
+      # so the lazygit float never yanks cwd.
+      buffer-git-root = dag.entryAfter [ "pluginConfigs" ] ''
+        local cache = {}
+        vim.api.nvim_create_autocmd({ "BufEnter", "BufWinEnter" }, {
+          desc = "cd to the active buffer's git root",
+          callback = function()
+            local file = vim.api.nvim_buf_get_name(0)
+            if file == "" or vim.bo.buftype ~= "" or vim.fn.filereadable(file) ~= 1 then
+              return
+            end
+            local dir = vim.fn.fnamemodify(file, ":p:h")
+            local root = cache[dir]
+            if root == nil then
+              local out = vim.fn.system({ "git", "-C", dir, "rev-parse", "--show-toplevel" })
+              root = (vim.v.shell_error == 0 and vim.fn.trim(out) ~= "") and vim.fn.trim(out) or false
+              cache[dir] = root
+            end
+            if root and root ~= vim.fn.getcwd() then
+              vim.cmd.cd(vim.fn.fnameescape(root))
+            end
+          end,
+        })
+      '';
       # Wallust owns the colorscheme at runtime: the generated file lives in
       # ~/.local/share/nvim/site (on the rtp), so theme changes never require
       # a flake rebuild.  everforest is the fallback for fresh machines /
